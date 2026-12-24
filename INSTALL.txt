@@ -1,0 +1,41 @@
+SLOW ROADS VR   /   OpenXR + OpenVR   /   Windows x64   /   Steam game version 1.0.3
+
+INSTALL
+1. Close the game. In Steam, right-click Slow Roads and choose
+   Manage > Browse local files. You should see slowroads.exe.
+2. Rename the original folder "resources" to "resources.original".
+   Do this BEFORE extracting the mod. Never overwrite resources.original.
+3. Extract the ZIP next to slowroads.exe. The folder layout should be:
+
+   slowroads.exe
+   resources.original\app.asar
+   resources.original\app.asar.unpacked\
+   resources\app\vr.cjs
+
+4. Connect your headset and start Slow Roads normally through Steam.
+
+VR RUNTIME
+OpenXR is the default. Make sure your preferred OpenXR runtime is active.
+For OpenVR, start SteamVR and add --openvr to Steam > Slow Roads >
+Properties > General > Launch Options. Restart the game.
+Remove --openvr to return to OpenXR. There is no automatic fallback.
+
+CONTROLS
+Hold L3 for 2 seconds or press F7 to open VR settings.
+Use D-pad left/right or the arrow keys to adjust resolution (50-150%).
+A or Home resets to 100%. B or Esc closes the panel.
+L3 + R3 or F9 recenters the view and menus. F8 toggles VR.
+View/Back or Tab opens the game dashboard.
+
+REMOVE / UPDATE
+Close the game. Remove only the mod folder resources\app, identifiable
+by vr.cjs. If resources is now empty, remove the empty folder and rename
+resources.original back to resources. Remove --openvr if you added it.
+If Steam has already restored resources\app.asar, do not overwrite it.
+Use Steam's Verify integrity of game files to restore the current version.
+Uninstall the mod before updating the game. Only use a compatible mod.
+
+The mod runs inside the existing Steam game. It reads the original files
+at startup and applies its changes in memory. Steam and the original game
+are required. The mod does not include them. Logs are written to the
+SlowRoadsVR folder under Local AppData. Unofficial community mod.
