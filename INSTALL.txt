@@ -1,6 +1,6 @@
 SLOW ROADS VR   /   OpenXR + OpenVR   /   Windows x64   /   Steam game version 1.0.3
 
-UPDATE FROM 1.0.x
+UPDATE FROM AN EARLIER RELEASE
 Close the game. Replace only resources/app (identified by vr.cjs) with
 the new mod folder. Keep resources.original. If Steam restored app.asar,
 see REMOVE / UPDATE below.
@@ -42,11 +42,15 @@ A selected physical wheel has priority while driving if recognized as a
 wheel or configured as a non-standard device in direct steering mode.
 
 DRIVING
-Choose a car with a visible steering wheel, select the cockpit and turn
+Choose a car, Coach or Bike, enable the wheel, select the cockpit and turn
 off Autodrive. Sit normally, face forward and click both sticks or press F9.
 The gloves brighten near the rim. Grip at 9 and 3 o'clock with one or both
 hands and move in a circle. Green indicates a grab. Release both grips to
-use the left stick. Full steering takes 180 degrees in either direction.
+use the left stick. Cars and Coach default to 180 degrees per side.
+On the Bike, grab either handlebar end with the corresponding hand.
+Pull the right grip toward you and push the left away to turn right.
+Reverse the motion to turn left. One hand works too. Bike steering defaults to
+75 degrees per side and is independent of car and Coach steering.
 Finger curl is estimated from grip and trigger values.
 
 VR SETTINGS
@@ -57,9 +61,10 @@ A / Home resets the selected row. B / Esc closes the panel.
 - Hand angle: -90 to +90 degrees in steps of 5. Positive tilts forward.
   In the cockpit select Hand angle for a live preview with steering released.
   The default is 60 degrees for Index and a provisional 45 for other profiles.
-- Steering angle: 90 to 270 degrees per side in steps of 15, default 180.
+- Handlebar angle (Bike): 45 to 90 degrees per side in steps of 5, default 75.
+- Steering wheel (cars and Coach): 90 to 270 degrees per side in steps of 15, default 180.
   Higher angles make motion steering less sensitive. Thumbstick steering
-  and physical wheels are unaffected. A / Home restores 180 degrees.
+  and physical wheels are unaffected. A / Home resets the selected value.
   Changes are saved in %LOCALAPPDATA%\SlowRoadsVR\motion-angles.json by OpenXR profile.
   Devices emulating the same profile share calibration. The panel displays
   the reported profile. Adjust while parked. The simulation keeps running.
@@ -67,7 +72,7 @@ A / Home resets the selected row. B / Esc closes the panel.
 COMMON CONTROLS
 Left stick               Steer / navigate menus
 Right / left trigger     Accelerate / brake or reverse
-Grips                    Grab the wheel
+Grips                    Grab the wheel or handlebars
 Right A / B              Autodrive / boost, confirm / back in menus
 Both stick clicks        Recenter
 Left stick held down     VR settings (hold the click for 2 seconds)

@@ -1,7 +1,7 @@
 window.roadsIndex=(()=>{
  const clamp=(n,lo=-1,hi=1)=>Math.max(lo,Math.min(hi,n))
  const hands=[{side:-1},{side:1}]
- let wheel,api,drive=false,steer=0,held=false,last=-Infinity,physical=false
+ let wheel,kind,api,drive=false,steer=0,held=false,last=-Infinity,physical=false
  const names=['Valve Index','Touch','Touch Pro','Touch Plus','PICO Neo3','PICO 4','PICO Ultra','Steam Frame']
  const angles={}
  let profile=0
@@ -12,6 +12,15 @@ window.roadsIndex=(()=>{
   window.roadsBridge({cmd:'hand-angle',profile,degrees})
  }
  function angle(id){return angles[id]??(id===0?60:45)}
+ const bikeRanges={}
+ function bikeRange(){return bikeRanges[profile]??75}
+ function setBikeRange(value){
+  if(!Number.isFinite(value))return
+  const degrees=clamp(Math.round(value/5)*5,45,90)
+  if(degrees===bikeRange())return
+  bikeRanges[profile]=degrees
+  window.roadsBridge({cmd:'bike-range',profile,degrees})
+ }
  const ranges={}
  function range(){return ranges[profile]??180}
  function setRange(value){
@@ -29,6 +38,8 @@ window.roadsIndex=(()=>{
   if(!p||p.length!==112){reset();return}
   if(saved)for(let id=0;id<names.length;id++){
    if(Number.isInteger(saved[id])&&Math.abs(saved[id])<=90)angles[id]=saved[id]
+   const bike=saved['bike'+id]
+   if(Number.isInteger(bike)&&bike>=45&&bike<=90&&bike%5===0)bikeRanges[id]=bike
    const degrees=saved['wheel'+id]
    if(Number.isInteger(degrees)&&degrees>=90&&degrees<=270&&degrees%15===0)ranges[id]=degrees
   }
@@ -158,6 +169,46 @@ window.roadsIndex=(()=>{
   m.rotateX(-angle(h.id)*Math.PI/180)
   m.updateMatrix();m.matrix.premultiply(room);m.updateMatrixWorld(true)
  }
+ // Undo the game's visual steering before measuring either controller.
+ // In model space +Z is right and +Y points along the tilted steering plane.
+ function handlebars(scene,room,local){
+  const {Matrix,Vector}=api
+  const neutral=local.multiply(new Matrix().makeRotationX(-wheel.rotation.x))
+  const inverse=new Matrix().copy(neutral).invert()
+  const limit=bikeRange()*Math.PI/180
+  // The bike animation countersteers at speed. While held, use the
+  // position seen by the rider for release and second-hand pickup.
+  const previous=new Matrix().makeRotationX(held?steer*.52:wheel.rotation.x)
+  let total=0,count=0
+  for(const h of hands){
+   const v=h.v
+   if(!v?.[0]){h.angle=null;continue}
+   const p=new Vector(v[1],v[2],v[3]).applyMatrix4(inverse)
+   h.target=new Vector(-.068,-.006,.25*h.side)
+   const distance=p.distanceTo(h.target.clone().applyMatrix4(previous))
+   h.near=distance<.145&&p.z*h.side>.09
+   const a=Math.atan2(-p.y*h.side,p.z*h.side)
+   if(h.angle!=null&&(v[4]<(h.id ? .3 : .035)||Math.hypot(p.y,p.z)<.05||distance>.32))h.angle=null
+   if(h.angle==null&&h.near&&v[4]>(h.id ? .55 : .12)){
+    h.angle=a
+    h.start=held?steer:clamp(hands[0].v?.[6]||0)
+   }
+   if(h.angle!=null){total+=h.start+(a-h.angle)/limit;count++}
+  }
+  held=count>0
+  steer=held?clamp(total/count):0
+  if(held){
+   wheel.rotation.x=steer*.52
+   wheel.updateMatrix();wheel.updateMatrixWorld(true)
+  }
+  const bars=neutral.multiply(new Matrix().makeRotationX(wheel.rotation.x))
+  for(const h of hands){
+   const v=h.v
+   if(!v?.[0])continue
+   const pos=h.angle==null?new Vector(v[1],v[2],v[3]):h.target.applyMatrix4(bars)
+   draw(h,scene,room,pos,h.near)
+  }
+ }
  function frame(scene,c,origin,blocked,preview=false){
   if(preview&&api&&active()&&drive&&!physical){
    drop()
@@ -170,7 +221,9 @@ window.roadsIndex=(()=>{
   const room=new Matrix().multiplyMatrices(c.matrixWorld,origin)
   wheel.updateWorldMatrix(true,false)
   const local=new Matrix().copy(room).invert().multiply(wheel.matrixWorld)
-  const center=new Vector().setFromMatrixPosition(local)
+  if(kind==='bike')return handlebars(scene,room,local)
+  const coach=kind==='coach',radius=coach ? .23 : .18
+  const center=new Vector(coach?-.021:0,0,0).applyMatrix4(local)
   const normal=new Vector().setFromMatrixColumn(local,0).normalize()
   if(normal.z<0)normal.negate()
   const right=new Vector().crossVectors(new Vector(0,1,0),normal).normalize()
@@ -181,9 +234,9 @@ window.roadsIndex=(()=>{
    if(!v?.[0]){h.angle=null;continue}
    const pos=new Vector(v[1],v[2],v[3]),d=pos.clone().sub(center)
    const x=d.dot(right),y=d.dot(up),z=d.dot(normal),r=Math.hypot(x,y)
-   const near=Math.abs(r-.18)<.103&&Math.abs(z)<.14
+   const near=Math.abs(r-radius)<(coach?.138:.103)&&Math.abs(z)<(coach?.20:.14)
    const angle=Math.atan2(y,x)
-   if(h.angle!=null&&(v[4]<(h.id ? .3 : .035)||r<.04||r>.4||Math.abs(z)>.26))h.angle=null
+   if(h.angle!=null&&(v[4]<(h.id ? .3 : .035)||r<.04||r>(coach?.47:.4)||Math.abs(z)>(coach?.33:.26)))h.angle=null
    if(h.angle!=null){
     const diff=h.angle-angle
     const step=Math.atan2(Math.sin(diff),Math.cos(diff))
@@ -192,7 +245,7 @@ window.roadsIndex=(()=>{
    }else if(near&&v[4]>(h.id ? .55 : .12))h.angle=angle
    if(h.angle!=null){
     count++
-    pos.copy(center).addScaledVector(right,.18*x/r).addScaledVector(up,.18*y/r)
+    pos.copy(center).addScaledVector(right,radius*x/r).addScaledVector(up,radius*y/r)
    }
    draw(h,scene,room,pos,near)
   }
@@ -205,11 +258,11 @@ window.roadsIndex=(()=>{
   }else steer=0
   held=count>0
  }
- return {pads,select,connected,read,frame,drop,reset,hide,setAngle,setRange,get range(){return range()},
+ return {pads,select,connected,read,frame,drop,reset,hide,setAngle,setRange,setBikeRange,get bikeRange(){return bikeRange()},get range(){return range()},
   get profile(){return names[profile]},get angle(){return angle(profile)},get defaultAngle(){return profile===0?60:45},
-  wheel(obj,enabled,types){
-  if(obj!==wheel||!enabled)drop()
-  wheel=obj;drive=enabled;api=types
+  wheel(obj,enabled,types,key){
+  if(obj!==wheel||kind!==key||!enabled)drop()
+  wheel=obj;drive=enabled;api=types;kind=key
  }}
 })()
 

@@ -33,10 +33,10 @@ function makeRoadsScale(){
   if(!element){
    element=document.createElement('section')
    element.id='roads-scale'
-   element.style.cssText='position:fixed;inset:auto 0 0;height:32.3vh;box-sizing:border-box;background:#101b25;z-index:2147483646;color:#edf6ff;font:500 min(2.6vh,1.65vw) system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;pointer-events:none;letter-spacing:.02em'
-   element.innerHTML='<div style="font-size:.84em;color:#a6c2d5;letter-spacing:.12em"></div><div></div><div></div><div></div><div style="font-size:.88em;color:#cadbe5">↑ ↓ Select &nbsp; · &nbsp; ← → Adjust &nbsp; · &nbsp; A / Home Reset &nbsp; · &nbsp; B / Esc Close</div>'
-   for(const row of [element.children[1],element.children[2],element.children[3]]){
-    row.style.cssText='display:flex;align-items:center;justify-content:space-between;width:68vw;padding:.45vh 2vw;border-radius:1vh'
+   element.style.cssText='position:fixed;inset:auto 0 0;height:32.3vh;box-sizing:border-box;background:#101b25;z-index:2147483646;color:#edf6ff;font:500 min(2.25vh,1.5vw) system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35vh;pointer-events:none;letter-spacing:.02em'
+   element.innerHTML='<div style="font-size:.84em;color:#a6c2d5;letter-spacing:.12em"></div><div></div><div></div><div></div><div></div><div style="font-size:.88em;color:#cadbe5">↑ ↓ Select &nbsp; · &nbsp; ← → Adjust &nbsp; · &nbsp; A / Home Reset &nbsp; · &nbsp; B / Esc Close</div>'
+   for(const row of [element.children[1],element.children[2],element.children[3],element.children[4]]){
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;width:68vw;padding:.28vh 2vw;border-radius:1vh'
     row.innerHTML='<b></b><small></small><strong style="font-size:1.3em"></strong>'
    }
    document.body.append(element)
@@ -54,7 +54,8 @@ function makeRoadsScale(){
   }
   line(1,'Render resolution',baseW?Math.round(baseW*percent/100)+' × '+Math.round(baseH*percent/100)+(fps?'   ·   '+fps+' FPS':''):'Connecting…',percent+'%')
   line(2,'Hand angle',motion.connected()?'Positive tilts forward':'No controller detected',motion.angle+'°')
-  line(3,'Steering angle','From center to full lock',motion.range+'° per side')
+  line(3,'Steering wheel','Cars and Coach',motion.range+'° per side')
+  line(4,'Handlebar angle','Bike',motion.bikeRange+'° per side')
  }
  function toggle(){
   open=!open
@@ -69,7 +70,10 @@ function makeRoadsScale(){
  }
  function change(direction){
   const m=window.roadsIndex
-  if(rowIndex===3){
+  if(rowIndex===4){
+   if(m.connected())m.setBikeRange(direction?m.bikeRange+5*direction:75)
+   draw()
+  }else if(rowIndex===3){
    if(m.connected())m.setRange(direction?m.range+15*direction:180)
    draw()
   }else if(rowIndex===2){
@@ -113,7 +117,7 @@ function makeRoadsScale(){
   }
   return pair
  }
- function move(step){rowIndex=1+(rowIndex-1+step+3)%3;draw()}
+ function move(step){rowIndex=1+(rowIndex-1+step+4)%4;draw()}
  function key(e){
   if(e.code==='F7'){if(!e.repeat)toggle()}
   else if(!open)return false
@@ -140,7 +144,7 @@ function makeRoadsScale(){
 
 ;window.roadsVR=(()=>{
  let active=false,epoch=0,packet,origin,pixels,eye,base,saved,notice,frames=0,time=0
- let surface,disableGPU=false,previous
+ let surface,previous
  const scale=makeRoadsScale()
  let currentScale=100,cpuSurface,drawn=-1,refreshes=0,measureAt=0,samples=0
  let showMenu=()=>true,chord=false,lastMenu=-Infinity,cursor
@@ -191,7 +195,7 @@ function makeRoadsScale(){
   }
  }
  function start(){
-  align=true;disableGPU=false;active=true;frames=0;time=performance.now()
+  align=true;active=true;frames=0;time=performance.now()
   status('Starting VR · F8 to exit VR')
   send('start')
  }
@@ -251,7 +255,7 @@ function makeRoadsScale(){
    const next=await window.roadsBridge(data)
    if(key!==epoch)return
    if(!next)throw Error('VR runtime')
-   if(next.retry){disableGPU=true;packet=previous;return}
+   if(next.retry){surface=null;packet={...previous,gpu:false};return}
    scale.sync(next.width,next.height)
    window.roadsIndex.read(next.pose,next.calibration);packet=next
   }catch(e){if(key===epoch)stop('VR stopped · Check the VR log')}
@@ -308,7 +312,7 @@ function makeRoadsScale(){
    anchor()
    previous=packet
    const {width:w,height:h,pose:p}=packet
-   let gpu=packet.gpu&&!disableGPU
+   let gpu=packet.gpu
    if(gpu){
     try{
      if(!surface||surface.canvas.width!==2*w||surface.canvas.height!==h){
@@ -317,7 +321,7 @@ function makeRoadsScale(){
       surface=canvas.getContext('2d',{alpha:false})
      }
      if(!surface)throw Error('GPU surface')
-    }catch{disableGPU=true;gpu=false}
+    }catch{surface=null;gpu=false;window.roadsBridge('surface-failed')}
    }
    packet=null
    if(!saved||saved.r!==r){

@@ -1,6 +1,6 @@
 # Slow Roads VR
 
-Drive [Slow Roads](https://store.steampowered.com/app/3431300/Slow_Roads/) with **6DoF motion controllers via OpenXR**. Reach out, grip the cockpit steering wheel with one or both hands and turn it to steer. Release both grips to switch back to the thumbstick. Stereoscopic VR and head tracking work in cockpit and external views.
+Drive [Slow Roads](https://store.steampowered.com/app/3431300/Slow_Roads/) with **6DoF motion controllers via OpenXR**. Steer all three cars and the Coach by turning the wheel, or grab the Bike handlebars with one or both hands. Release both grips to switch back to the thumbstick. Stereoscopic VR and head tracking work in cockpit and external views.
 
 **Only Valve Index controllers have been tested on hardware.** Quest Touch, PICO and Steam Frame bindings are experimental and untested on those devices. If your controllers do not work, please [report the problem in Issues](https://github.com/Hoshi82/SlowRoadsVR/issues/new) and include your headset, controllers, PC OpenXR runtime and connection method.
 
@@ -20,7 +20,7 @@ The release includes both VR loaders. You do not need a separate launcher, insta
 
 ## Install
 
-**Updating from 1.0.x?** Close the game and confirm that `resources.original/app.asar` and the mod file `resources/app/vr.cjs` exist. Replace only the mod folder `resources/app` with the one from the new ZIP. Leave `resources.original` in place. If Steam has restored `resources/app.asar`, follow [Remove or update](#remove-or-update) first.
+**Updating from a previous release?** Close the game and confirm that `resources.original/app.asar` and the mod file `resources/app/vr.cjs` exist. Replace only the mod folder `resources/app` with the one from the new ZIP. Leave `resources.original` in place. If Steam has restored `resources/app.asar`, follow [Remove or update](#remove-or-update) first.
 
 ### First installation
 
@@ -49,9 +49,12 @@ resources/
 
 1. Use **OpenXR** (the default). Connect both controllers before starting the game. With a standalone headset, connect to your PC through a PC VR runtime. The mod runs in the Windows Steam game.
 2. Keep the standard gamepad settings. Leave **Using a wheel** off for motion controllers. That option is for physical racing wheels. During first-time setup, move the left stick up or down to highlight an option, left or right to change it, and press A on the right controller to confirm.
-3. Select a car, switch to cockpit view, show the steering wheel and turn off Autodrive. Sit in your driving position, face forward and click both sticks together.
-4. Move your hands near the rim at 9 and 3 o'clock. The gloves brighten when you are close enough. Squeeze one or both grips to grab the wheel. A green tint indicates a grab.
-5. Turn your hands in a circle. To reach a larger angle, keep one hand gripping while repositioning the other. Release both grips for thumbstick steering.
+3. Select a car, the Coach or the Bike, switch to cockpit view, show the steering wheel and turn off Autodrive. Sit in your driving position, face forward and click both sticks together.
+4. **Cars and Coach** — Move your hands near the rim at 9 and 3 o'clock. The gloves brighten when you are close enough. Squeeze one or both grips to grab the wheel. A green tint indicates a grab.
+   Turn your hands in a circle. To reach a larger angle, keep one hand gripping while repositioning the other.
+5. **Bike** — Squeeze the grip near the corresponding end of the handlebar. To turn right, pull your right hand toward you and push your left hand away. Reverse the motion to turn left. Either hand can steer on its own.
+
+Release both grips for thumbstick steering.
 
 The gloves follow controller position and orientation. Finger curl is estimated from grip and trigger values. A physical racing wheel takes priority if selected and recognized as a wheel or configured as a non-standard device in direct steering mode.
 
@@ -61,7 +64,7 @@ The table shows the default game controls. **Valve Index is the only hardware-te
 
 | Action | Valve Index | Quest Touch / Touch Pro / Touch Plus | PICO Neo3 / 4 / Ultra | Steam Frame (native) |
 | --- | --- | --- | --- | --- |
-| Grab the wheel | Squeeze grip | Grip | Grip | Grip |
+| Grab the wheel or handlebars | Squeeze grip | Grip | Grip | Grip |
 | Accelerate / brake or reverse | Right / left trigger | Right / left trigger | Right / left trigger | Right / left trigger |
 | Steer when released / navigate | Left stick | Left stick | Left stick | Left stick |
 | Confirm / back in menus | Right A / B | A / B | A / B | Right A / B |
@@ -88,11 +91,12 @@ Hold the left stick button for two seconds or press **F7**. Use the left stick, 
 | --- | --- | --- |
 | Render resolution | 50–150% in 5-point steps | 100% |
 | Hand angle | −90° to +90° in 5° steps | 60° for Index, provisional 45° for other profiles |
-| Steering angle | 90° to 270° **per side** in 15° steps | 180° per side |
+| Steering wheel (cars and Coach) | 90° to 270° **per side** in 15° steps | 180° per side |
+| Handlebar angle (Bike) | 45° to 90° **per side** in 5° steps | 75° per side |
 
-Select **Hand angle** in the cockpit to preview the gloves while adjusting their tilt. Positive values tilt them forward. **Steering angle** specifies how far you turn the virtual wheel from center to reach full steering. Increase it for gentler steering. This setting affects motion steering only.
+Select **Hand angle** in the cockpit to preview the gloves while adjusting their tilt. Positive values tilt them forward. **Steering wheel** and **Handlebar angle** independently set how far you move your hands from center to reach full steering. Increase either angle for gentler steering. These settings affect motion controllers only.
 
-The two angles are saved per reported OpenXR controller profile in `%LOCALAPPDATA%\SlowRoadsVR\motion-angles.json`. Devices using the same emulated profile share these values.
+All three angles are saved per reported OpenXR controller profile in `%LOCALAPPDATA%\SlowRoadsVR\motion-angles.json`. Devices using the same emulated profile share these values.
 
 ## Gamepad and keyboard controls
 
@@ -107,13 +111,15 @@ The two angles are saved per reported OpenXR controller profile in `%LOCALAPPDAT
 | Open the game dashboard for weather, vehicles, traffic and route settings | View / Back | Tab |
 | Toggle VR | — | F8 |
 
-Recenter uses your horizontal heading and keeps the horizon level even if you are looking up or down. 
+Recenter uses your horizontal heading and keeps the horizon level even if you are looking up or down.
 
 ## Resolution and performance
 
 Adjust each eye's width and height live from **50% to 150%** in 5-point steps. At 100% the mod uses the runtime's recommended size for most headsets, with the longer side capped at 4096 pixels. Recognized Quest 3 headsets use 2064 × 2208 per eye. Quest 2 and 3S use 1832 × 1920.
 
 For example, if SteamVR recommends 3560 × 3560 per eye for a Bigscreen Beyond 2e, 50% means 1780 × 1780 and 150% means 5340 × 5340. At 150% the GPU renders 2.25 times as many pixels as at 100%. If driving feels choppy, lower the scale first. Press Home or A in VR settings to return to 100%.
+
+If a GPU frame takes longer than two seconds, the mod requests another frame. If that also times out, the mod temporarily transfers frames through the CPU and retries GPU transfer every ten seconds. Check the OpenXR or OpenVR log in `%LOCALAPPDATA%\SlowRoadsVR` for the cause and recovery status.
 
 ## Remove or update
 

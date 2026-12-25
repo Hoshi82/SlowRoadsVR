@@ -11,6 +11,8 @@ try{
  const saved=JSON.parse(fs.readFileSync(handFile,'utf8'))
  for(let i=0;i<8;i++)if(Number.isInteger(saved[i])&&Math.abs(saved[i])<=90)handAngles[i]=saved[i]
  for(let i=0;i<8;i++){
+  const bike=saved['bike'+i]
+  if(Number.isInteger(bike)&&bike>=45&&bike<=90&&bike%5===0)handAngles['bike'+i]=bike
   const n=saved['wheel'+i]
   if(Number.isInteger(n)&&n>=90&&n<=270&&n%15===0)handAngles['wheel'+i]=n
  }
@@ -27,17 +29,22 @@ function vrStop(){
 app.on('before-quit',vrStop)
 ipcMain.handle('roads-vr', (event,data)=>{
  if(event.sender!==mainWindow.webContents || event.senderFrame!==event.sender.mainFrame) return null
- if(data?.cmd==='hand-angle'||data?.cmd==='wheel-range'){
+ if(data?.cmd==='hand-angle'||data?.cmd==='wheel-range'||data?.cmd==='bike-range'){
   const {profile,degrees}=data
+  const bike=data.cmd==='bike-range'
   const wheel=data.cmd==='wheel-range'
   if(!Number.isInteger(profile)||profile<0||profile>7||!Number.isInteger(degrees))return false
-  if(wheel?(degrees<90||degrees>270||degrees%15!==0):Math.abs(degrees)>90)return false
-  handAngles[wheel?'wheel'+profile:profile]=degrees
+  if(bike?(degrees<45||degrees>90||degrees%5!==0):wheel?(degrees<90||degrees>270||degrees%15!==0):Math.abs(degrees)>90)return false
+  handAngles[bike?'bike'+profile:wheel?'wheel'+profile:profile]=degrees
   try{
    fs.writeFileSync(handFile+'.tmp',JSON.stringify(handAngles))
    fs.renameSync(handFile+'.tmp',handFile)
    return true
   }catch(e){vrLog('Motion settings: '+e.message);return false}
+ }
+ if(worker && data==='surface-failed'){
+  suspendGPU('renderer surface unavailable')
+  return true
  }
  if(worker && data?.cmd==='scale'){
   if(Number.isInteger(data.percent)&&data.percent>=50&&data.percent<=150&&data.percent%5===0)
@@ -55,13 +62,14 @@ ipcMain.handle('roads-vr', (event,data)=>{
  if(waiting) return null
  return new Promise(resolve=>{
   waiting=resolve
-  if(worker)flushPanels()
+  if(worker&&!copyFailed)flushPanels()
+  copyFailed=false
   if(data==='start'){
    const log=fs.openSync(path.join(vrLogs,vrLogName),'a')
    const child=worker=require('child_process').spawn(path.join(vrRoot,useOpenXR?'bridge-xr.exe':'bridge-ui.exe'),
     [useOpenXR?'--openxr':path.join(vrRoot,'openvr_api.dll'),String(vrSize)],{windowsHide:true,stdio:['pipe','pipe',log]})
    fs.closeSync(log)
-   gpuOff=false;gpuReady=false; width=height=0;let buf=Buffer.alloc(0)
+   gpuOff=false;gpuResume=0;gpuProbe=false;gpuReady=false; width=height=0;let buf=Buffer.alloc(0)
    const fail=()=>{if(child===worker)vrStop()}
    child.on('error',fail).on('exit',fail)
    child.stdin.on('error',fail)
@@ -79,10 +87,18 @@ ipcMain.handle('roads-vr', (event,data)=>{
      }
     }
     if(buf.length===4 && buf.toString()==='FAIL'){
-     buf=Buffer.alloc(0);gpuFallback();return
+     buf=Buffer.alloc(0);copyFailed=true;gpuFallback('native texture copy failed');return
     }
     if(buf.length===448 && waiting){
+     if(heldTexture&&gpuProbe){
+      vrLog('GPU transfer restored')
+      gpuProbe=false
+     }
      releaseGPU()
+     if(gpuOff&&gpuReady&&Date.now()>=gpuResume&&vrSurface&&!vrSurface.isDestroyed()){
+      gpuOff=false;gpuProbe=true
+      vrLog('Retrying GPU transfer')
+     }
      const done=waiting
      waiting=null
      done({width,height,calibration,backend:useOpenXR?'OpenXR':'OpenVR',gpu:gpuReady&&!gpuOff,pose:Array.from(new Float32Array(buf.buffer,buf.byteOffset,112))})
@@ -99,7 +115,13 @@ ipcMain.handle('roads-vr', (event,data)=>{
    gpuRetry=setTimeout(()=>{
     if(gpuRequest&&vrSurface&&!vrSurface.isDestroyed())vrSurface.webContents.invalidate()
    },85)
-   gpuTimer=setTimeout(gpuFallback,400)
+   gpuTimer=setTimeout(()=>{
+    if(!gpuRequest)return
+    if(!vrSurface||vrSurface.isDestroyed())return gpuFallback('surface closed')
+    vrLog('GPU paint timeout after 2000 ms, requesting another frame')
+    vrSurface.webContents.invalidate()
+    gpuTimer=setTimeout(()=>{if(gpuRequest)gpuFallback('paint timeout after second 2000 ms wait')},2000)
+   },2000)
   }else if(worker && data==='menu'){
    lastDash=null
    const child=worker
@@ -132,7 +154,7 @@ ipcMain.handle('roads-vr', (event,data)=>{
  })
 })
 
-;let surfaceScale=1,vrSurface, gpuReady=false, gpuRequest, heldTexture, gpuTimer, gpuRetry, gpuOff=false
+;let surfaceScale=1,vrSurface, gpuReady=false, gpuRequest, heldTexture, gpuTimer, gpuRetry, copyFailed=false, gpuOff=false, gpuResume=0, gpuProbe=false
 function vrLog(line){fs.appendFileSync(path.join(vrLogs,vrLogName),line+'\n')}
 let preloadId
 function vrOpen(options,ready){
@@ -186,10 +208,15 @@ function releaseGPU(){
  heldTexture?.release()
  heldTexture=null
 }
-function gpuFallback(){
- releaseGPU()
+function suspendGPU(reason){
  gpuOff=true
- vrLog('GPU unavailable, using CPU')
+ gpuResume=Date.now()+10000
+ gpuProbe=false
+ vrLog('GPU unavailable: '+reason+'; CPU transfer, retry in 10 s')
+}
+function gpuFallback(reason){
+ releaseGPU()
+ suspendGPU(reason)
  const done=waiting
  waiting=null
  done?.({retry:true})
