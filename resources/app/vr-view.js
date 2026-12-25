@@ -223,6 +223,31 @@ function makeRoadsScale(){
  function matrix(m,p,i){
   return m.set(...p.slice(i,i+12),0,0,0,1)
  }
+ let skyLocal,skyWorld
+ function renderEye(r,scene,c){
+  const sky=c.skyPlane
+  if(!sky||sky.parent!==c||!sky.visible)return r.render(scene,eye)
+  // The game mounts a finite backdrop on the driving camera. Keep its
+  // local scale and distance, but place it in the current eye's frame.
+  skyLocal??=sky.matrix.clone()
+  skyWorld??=sky.matrixWorld.clone()
+  skyLocal.copy(sky.matrix)
+  skyWorld.copy(sky.matrixWorld)
+  const auto=sky.matrixAutoUpdate,dirty=sky.matrixWorldNeedsUpdate
+  try{
+   if(auto)sky.updateMatrix()
+   sky.matrixAutoUpdate=false
+   sky.matrixWorld.multiplyMatrices(eye.matrixWorld,sky.matrix)
+   // The first pass may update the whole scene. The second skips it.
+   sky.matrix.multiplyMatrices(c.matrixWorldInverse,sky.matrixWorld)
+   r.render(scene,eye)
+  }finally{
+   sky.matrix.copy(skyLocal)
+   sky.matrixWorld.copy(skyWorld)
+   sky.matrixAutoUpdate=auto
+   sky.matrixWorldNeedsUpdate=dirty
+  }
+ }
  start()
  requestAnimationFrame(tick)
  return function(r,scene,c,menu=()=>false,dash=()=>false){
@@ -294,7 +319,7 @@ function makeRoadsScale(){
     eye.projectionMatrixInverse.copy(proj).invert()
     // The scene and its lights are unchanged between eyes. Each eye still
     // gets its own projection, frustum culling, shading, and draw calls.
-    if(i===0)r.render(scene,eye)
+    if(i===0)renderEye(r,scene,c)
     else{
      const maps=r.shadowMap
      const autoShadow=maps?.autoUpdate
@@ -302,7 +327,7 @@ function makeRoadsScale(){
      try{
       if(autoShadow)maps.autoUpdate=false
       if(autoWorld)scene.matrixWorldAutoUpdate=false
-      r.render(scene,eye)
+      renderEye(r,scene,c)
      }finally{
       if(autoWorld)scene.matrixWorldAutoUpdate=autoWorld
       if(autoShadow)maps.autoUpdate=autoShadow
