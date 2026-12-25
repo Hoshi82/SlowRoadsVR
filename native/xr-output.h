@@ -7,7 +7,9 @@
 #include <cstring>
 
 #define XR_OK(call) do{auto result=(call);if(XR_FAILED(result)){fprintf(stderr,"OpenXR %s failed %d\n",#call,int(result));return false;}}while(0)
+#include "index-input.h"
 struct XrOutput{
+ IndexInput input;
  XrInstance instance{};
  XrSystemId system{};
  XrSession session{};
@@ -21,20 +23,20 @@ struct XrOutput{
  UINT w=0,h=0;
  ComPtr<ID3D11VertexShader> vs;
  ComPtr<ID3D11PixelShader> ps[2];
- ~XrOutput(){
+ ~XrOutput(){for(auto s:input.grip)if(s)xrDestroySpace(s);
   for(auto chain:chains)if(chain)xrDestroySwapchain(chain);
   if(head)xrDestroySpace(head);
   if(local)xrDestroySpace(local);
   if(session)xrDestroySession(session);
-  if(instance)xrDestroyInstance(instance);
+  if(input.set)xrDestroyActionSet(input.set);if(instance)xrDestroyInstance(instance);
  }
  bool setup(ComPtr<ID3D11Device>& device,ComPtr<ID3D11DeviceContext>& context,UINT& width,UINT& height){
   XrInstanceCreateInfo ci{XR_TYPE_INSTANCE_CREATE_INFO};
   strcpy_s(ci.applicationInfo.applicationName,"Slow Roads VR");
   strcpy_s(ci.applicationInfo.engineName,"WebGL D3D11");
   ci.applicationInfo.apiVersion=XR_MAKE_VERSION(1,0,0);
-  const char* ext=XR_KHR_D3D11_ENABLE_EXTENSION_NAME;
-  ci.enabledExtensionCount=1;ci.enabledExtensionNames=&ext;
+  std::vector<const char*> ext{XR_KHR_D3D11_ENABLE_EXTENSION_NAME};input.extensions(ext);
+  ci.enabledExtensionCount=uint32_t(ext.size());ci.enabledExtensionNames=ext.data();
   XR_OK(xrCreateInstance(&ci,&instance));
   XrInstanceProperties runtime{XR_TYPE_INSTANCE_PROPERTIES};
   XR_OK(xrGetInstanceProperties(instance,&runtime));
@@ -81,7 +83,7 @@ struct XrOutput{
   XR_OK(xrCreateReferenceSpace(session,&space,&local));
   space.referenceSpaceType=XR_REFERENCE_SPACE_TYPE_VIEW;
   XR_OK(xrCreateReferenceSpace(session,&space,&head));
-  XR_OK(xrEnumerateSwapchainFormats(session,0,&count,nullptr));
+  if(!input.setup(instance,session))fprintf(stderr,"Motion unavailable, using gamepad\n"); XR_OK(xrEnumerateSwapchainFormats(session,0,&count,nullptr));
   std::vector<int64_t> formats(count);
   XR_OK(xrEnumerateSwapchainFormats(session,count,&count,formats.data()));
   for(auto f:{DXGI_FORMAT_B8G8R8A8_UNORM_SRGB,DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,DXGI_FORMAT_B8G8R8A8_UNORM,DXGI_FORMAT_R8G8B8A8_UNORM})
@@ -132,6 +134,7 @@ struct XrOutput{
     auto code=xrPollEvent(instance,&event);
     if(code==XR_EVENT_UNAVAILABLE)break;
     if(XR_FAILED(code)||event.type==XR_TYPE_EVENT_DATA_INSTANCE_LOSS_PENDING)return false;
+    if(event.type==XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED)input.refresh=true;
     if(event.type==XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED){
      auto state=reinterpret_cast<XrEventDataSessionStateChanged*>(&event)->state;
      fprintf(stderr,"OpenXR state %d\n",int(state));
@@ -166,7 +169,7 @@ struct XrOutput{
    if(count!=2||!(loc.locationFlags&XR_SPACE_LOCATION_ORIENTATION_VALID_BIT)||!(state.viewStateFlags&XR_VIEW_STATE_ORIENTATION_VALID_BIT)){
     if(!end(false))return false;continue;
    }
-   p.head=matrix(loc.pose);
+   p.head=matrix(loc.pose);input.sample(session,local,frame.predictedDisplayTime,p.controllers,p.extra);
    for(int i=0;i<2;i++){
     views[i].pose=eyes[i].pose;views[i].fov=eyes[i].fov;
     const auto world=matrix(eyes[i].pose);

@@ -17,7 +17,7 @@ try {
     if ($LASTEXITCODE) { throw 'OpenXR build failed' }
     Copy-Item "$xr\x64\bin\openxr_loader.dll","$vr\bin\win64\openvr_api.dll" $app
     Copy-Item licenses\OpenVR-LICENSE.txt,licenses\OpenXR-LICENSE.txt $app
-    foreach ($file in 'package.json','vr.cjs','vr-host.js','vr-preload.js','vr-view.js') {
+    foreach ($file in 'package.json','index.js','setup.cjs','vr.cjs','vr-host.js','vr-preload.js','vr-view.js') {
         Copy-Item "resources\app\$file" $app
     }
     Copy-Item INSTALL.txt "$out\README - Slow Roads VR.txt"
@@ -25,3 +25,4 @@ try {
     Compress-Archive -Path "$out\resources","$out\*.txt" -DestinationPath "$out\SlowRoadsVR-win-x64.zip"
     Write-Output "$out\SlowRoadsVR-win-x64.zip"
 } finally { Pop-Location }
+

@@ -2,20 +2,24 @@ function makeRoadsScale(){
  let open=false,element,percent=100,baseW=0,baseH=0,fps=0
  let held=null,latched=false,owner=-1,release=false,last='',repeatAt=0
  const raw=navigator.getGamepads?.bind(navigator)||(()=>[])
- let revision=0
- const masked=[0,1,10,11,14,15]
+ let revision=0,rowIndex=1,shownProfile=''
+ const masked=[0,1,2,3,4,5,8,9,10,11,12,13,14,15]
  const down=(p,i)=>!!p?.buttons[i]?.pressed
  const quiet={pressed:false,touched:false,value:0}
  // Only filter game inputs used by the VR controls. The original controller
  // stays connected, including its steering, trigger and vibration channels.
+ window.roadsSelect=(devices,slot,direct)=>window.roadsIndex.select(devices,slot,direct,p=>{
+  if(open||release){p.axes=[0,0,0,0];p.buttons=p.buttons.map((b,i)=>masked.includes(i)?quiet:b)}
+  return p
+ })
  window.roadsPads=()=>{
   const pads=raw()
   if(!open&&!release)return pads
   return Array.from(pads,p=>{
-   if(!p)return p
+   if(!p||p.isWheel||p.mapping!=="standard")return p
    const buttons=p.buttons.map((b,i)=>masked.includes(i)?quiet:b)
    return new Proxy(p,{get(t,k){
-    if(k==='buttons')return buttons
+    if(k==='buttons')return buttons; if(k==='axes')return [0,0,0,0]
     const v=Reflect.get(t,k,t)
     return typeof v==='function'?v.bind(t):v
    }})
@@ -24,32 +28,70 @@ function makeRoadsScale(){
  function draw(){
   if(!open)return
   revision++
+  const motion=window.roadsIndex
+  shownProfile=motion.profile
   if(!element){
    element=document.createElement('section')
    element.id='roads-scale'
-   element.style.cssText='position:fixed;inset:auto 0 0;height:32.3vh;box-sizing:border-box;background:#101b25;z-index:2147483646;color:#edf6ff;font:500 min(2.7vh,1.7vw) system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.55vh;pointer-events:none;letter-spacing:.02em'
-   element.innerHTML='<div style="font-size:.85em;color:#a6c2d5;letter-spacing:.13em">VR  /  RENDER RESOLUTION</div><div><strong style="font-size:1.6em;color:#7fe6ce"></strong> &nbsp; <span></span></div><div style="width:60vw;display:flex;align-items:center;gap:1em;font-size:.85em">50% <div style="flex:1;background:#3c515e;height:.85vh;position:relative;border-radius:1vh"><div style="height:100%;background:#7fe6ce;border-radius:1vh"></div><div style="position:absolute;left:50%;top:-.5vh;height:1.85vh;width:3px;background:white"></div></div>150%</div><div style="color:#cadbe5">◀ &nbsp; 5% &nbsp; ▶ &nbsp; &nbsp; A / Home &nbsp; 100% &nbsp; &nbsp; B / Esc &nbsp; Close</div>'
+   element.style.cssText='position:fixed;inset:auto 0 0;height:32.3vh;box-sizing:border-box;background:#101b25;z-index:2147483646;color:#edf6ff;font:500 min(2.6vh,1.65vw) system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;pointer-events:none;letter-spacing:.02em'
+   element.innerHTML='<div style="font-size:.84em;color:#a6c2d5;letter-spacing:.12em"></div><div></div><div></div><div></div><div style="font-size:.88em;color:#cadbe5">↑ ↓ Select &nbsp; · &nbsp; ← → Adjust &nbsp; · &nbsp; A / Home Reset &nbsp; · &nbsp; B / Esc Close</div>'
+   for(const row of [element.children[1],element.children[2],element.children[3]]){
+    row.style.cssText='display:flex;align-items:center;justify-content:space-between;width:68vw;padding:.45vh 2vw;border-radius:1vh'
+    row.innerHTML='<b></b><small></small><strong style="font-size:1.3em"></strong>'
+   }
    document.body.append(element)
   }
   element.style.display='flex'
-  element.querySelector('strong').textContent=percent+'%'
-  element.querySelector('span').textContent=baseW?Math.round(baseW*percent/100)+' × '+Math.round(baseH*percent/100)+' per eye'+(fps?'   ·   '+fps+' FPS':''):'Connecting…'
-  element.children[2].children[0].children[0].style.width=(percent-50)+'%'
+  element.children[0].textContent='VR SETTINGS   /   '+shownProfile
+  function line(n,name,detail,value){
+   const el=element.children[n]
+   const selected=n===rowIndex
+   el.style.background=selected?'#204849':'#182b39'
+   el.style.color=selected?'#87ffdf':'#ccdeeb'
+   el.children[0].textContent=(selected?'▶  ':'')+name
+   el.children[1].textContent=detail
+   el.children[2].textContent=value
+  }
+  line(1,'Render resolution',baseW?Math.round(baseW*percent/100)+' × '+Math.round(baseH*percent/100)+(fps?'   ·   '+fps+' FPS':''):'Connecting…',percent+'%')
+  line(2,'Hand angle',motion.connected()?'Positive tilts forward':'No controller detected',motion.angle+'°')
+  line(3,'Steering angle','From center to full lock',motion.range+'° per side')
  }
  function toggle(){
   open=!open
   release=!open
   last='';repeatAt=0
-  if(open)draw()
+  if(open){rowIndex=1;draw()}
   else if(element)element.style.display='none'
  }
  function set(value){
   const next=Math.max(50,Math.min(150,value))
   if(percent!==next){percent=next;draw()}
  }
+ function change(direction){
+  const m=window.roadsIndex
+  if(rowIndex===3){
+   if(m.connected())m.setRange(direction?m.range+15*direction:180)
+   draw()
+  }else if(rowIndex===2){
+   if(m.connected())m.setAngle(direction?m.angle+5*direction:m.defaultAngle)
+   draw()
+  }else set(direction?percent+5*direction:100)
+ }
+ function action(p){
+  if(!p)return ''
+  if(down(p,1))return 'close'
+  if(down(p,0))return 'reset'
+  if(down(p,12))return 'up'
+  if(down(p,13))return 'down'
+  if(down(p,14))return 'less'
+  if(down(p,15))return 'more'
+  const [x,y]=p.axes||[]
+  if(Math.abs(y)>.64&&Math.abs(y)>Math.abs(x))return y<0?'up':'down'
+  return x<-.64?'less':x>.64?'more':''
+ }
  function padInput(pads,now){
   const buttons=Array.from(pads)
-  if(release&&!buttons.some(p=>masked.some(i=>down(p,i))))release=false
+  if(release&&!buttons.some(p=>masked.some(i=>down(p,i))||action(p)))release=false
   const p=buttons.find(p=>down(p,10))
   const pair=buttons.some(p=>down(p,10)&&down(p,11))
   if(!p){held=null;latched=false;owner=-1}
@@ -59,38 +101,42 @@ function makeRoadsScale(){
    if(now-held>=2000){latched=true;toggle()}
   }
   if(open){
-   const b=buttons.find(p=>down(p,0)||down(p,1)||down(p,14)||down(p,15))
-   const action=down(b,1)?'close':down(b,0)?'reset':down(b,14)?'less':down(b,15)?'more':''
-   if(action && (action!==last||now>=repeatAt)){
-    repeatAt=now+(action===last?185:500)
-    if(action==='close')toggle()
-    else if(action==='reset')set(100)
-    else set(percent+(action==='more'?5:-5))
+   if(shownProfile!==window.roadsIndex.profile)draw()
+   const a=buttons.map(action).find(Boolean)||''
+   if(a==='up'||a==='down'){if(a!==last)move(a==='up'?-1:1)}
+   else if(a&&(a!==last||now>=repeatAt)){
+    repeatAt=now+(a===last?185:500)
+    if(a==='close')toggle()
+    else change(a==='reset'?0:a==='more'?1:-1)
    }
-   last=action
+   last=a
   }
   return pair
  }
+ function move(step){rowIndex=1+(rowIndex-1+step+3)%3;draw()}
  function key(e){
   if(e.code==='F7'){if(!e.repeat)toggle()}
   else if(!open)return false
+  else if(e.code==='ArrowUp'||e.code==='ArrowDown'){if(!e.repeat)move(e.code==='ArrowUp'?-1:1)}
   else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
    if(!e.repeat||performance.now()>=repeatAt){
-    set(percent+(e.code==='ArrowLeft'?-5:5))
+    change(e.code==='ArrowLeft'?-1:1)
     repeatAt=performance.now()+165
    }
-  }else if(e.code==='Home')set(100)
+  }else if(e.code==='Home')change(0)
   else if(e.code==='Escape'){if(!e.repeat)toggle()}
   else return false
   e.preventDefault();e.stopImmediatePropagation?.()
   return true
  }
- return {get revision(){return revision},get percent(){return percent},get panel(){return open?element:null},key,padInput,
+ return {get preview(){return open&&rowIndex===2},get revision(){return revision},get percent(){return percent},get panel(){return open?element:null},key,padInput,
   sync(w,h,value=fps){if(w!==baseW||h!==baseH||fps!==value){baseW=w;baseH=h;fps=value;draw()}},
   stop(){if(open)toggle();release=false;held=null;latched=false;fps=0},
   reset(){set(100)}
  }
 }
+
+
 
 ;window.roadsVR=(()=>{
  let active=false,epoch=0,packet,origin,pixels,eye,base,saved,notice,frames=0,time=0
@@ -99,7 +145,7 @@ function makeRoadsScale(){
  let currentScale=100,cpuSurface,drawn=-1,refreshes=0,measureAt=0,samples=0
  let showMenu=()=>true,chord=false,lastMenu=-Infinity,cursor
  let align=false,seatPose=null,dashElement=null,dashTime=-Infinity,fullDash=false
- function center(){origin=null;align=true;status('View recentered')}
+ function center(){window.roadsIndex.reset();origin=null;align=true;status('View recentered')}
  function anchor(){
   if(!align||!packet?.pose)return
   seatPose=packet.pose.slice(0,12)
@@ -161,13 +207,14 @@ function makeRoadsScale(){
  })
  function tick(now){
   requestAnimationFrame(tick)
+  if(window.roadsFirstSetup)window.roadsFirstSetup(scale.panel?[]:window.roadsIndex.pads(window.roadsPads()),now,!!scale.panel)
   if(!active)return
-  const pads=navigator.getGamepads?.()||[]
+  const pads=window.roadsIndex.pads(Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&!p.isWheel&&p.mapping==="standard"))
   const both=scale.padInput(pads,now)
   if(both&&!chord)center()
   chord=both
   if(!showMenu()&&!fullDash){if(cursor&&!dashElement)cursor.hidden=true;return}
-  if(showMenu())hideDash()
+  window.roadsIndex.drop();if(showMenu())hideDash()
   restore()
   if(packet&&now-lastMenu>=33){
    anchor();lastMenu=now;packet=null;send('menu')
@@ -191,7 +238,7 @@ function makeRoadsScale(){
   }
  }
  function stop(msg){
-  scale.stop();hideDash();align=false;seatPose=null;surface=null
+  window.roadsIndex.reset();scale.stop();hideDash();align=false;seatPose=null;surface=null
   active=false;epoch++;packet=origin=null
   window.roadsBridge(null).catch(()=>{})
   restore()
@@ -206,7 +253,7 @@ function makeRoadsScale(){
    if(!next)throw Error('VR runtime')
    if(next.retry){disableGPU=true;packet=previous;return}
    scale.sync(next.width,next.height)
-   packet=next
+   window.roadsIndex.read(next.pose,next.calibration);packet=next
   }catch(e){if(key===epoch)stop('VR stopped · Check the VR log')}
  }
  addEventListener('keydown',e=>{
@@ -254,7 +301,7 @@ function makeRoadsScale(){
   showMenu=menu
   const inMenu=!active||menu()
   dashboard(!inMenu&&(scale.panel||dash()))
-  if(inMenu||fullDash){restore();return r.render(scene,c)}
+  if(inMenu||fullDash){window.roadsIndex.drop();restore();return r.render(scene,c)}
   if(!packet)return saved?undefined:r.render(scene,c)
   try{
    if(!origin&&!seatPose)align=true
@@ -304,7 +351,7 @@ function makeRoadsScale(){
     const yaw=Math.hypot(m[8],m[10])>.0001?Math.atan2(m[8],m[10]):Math.atan2(-m[2],m[0])
     origin=head.clone().makeRotationY(yaw).setPosition(m[12],m[13],m[14]).invert()
    }
-   head.premultiply(origin).premultiply(c.matrixWorld)
+   window.roadsIndex.frame(scene,c,origin,scale.panel||dash(),scale.preview);head.premultiply(origin).premultiply(c.matrixWorld)
    eye.layers.mask=c.layers.mask
    eye.near=c.near;eye.far=c.far
    eye.matrixAutoUpdate=false
@@ -353,7 +400,7 @@ function makeRoadsScale(){
     }
     else gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels.subarray(i*w*h*4,(i+1)*w*h*4))
    }
-   send(gpu?'gpu':pixels)
+   window.roadsIndex.hide();send(gpu?'gpu':pixels)
    frames++
    const now=performance.now()
    samples++
@@ -365,6 +412,6 @@ function makeRoadsScale(){
     status('VR '+(gpu?'GPU':'CPU')+' · '+Math.round(frames*1000/(now-time))+' FPS · '+rw+' × '+rh+' px per eye')
     frames=0;time=now
    }
-  }catch(e){console.error(e);stop('VR rendering error · '+e.message);r.render(scene,c)}
+  }catch(e){window.roadsIndex.hide();console.error(e);stop('VR rendering error · '+e.message);r.render(scene,c)}
  }
 })()

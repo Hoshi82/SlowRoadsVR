@@ -1,6 +1,11 @@
 SLOW ROADS VR   /   OpenXR + OpenVR   /   Windows x64   /   Steam game version 1.0.3
 
-INSTALL
+UPDATE FROM 1.0.x
+Close the game. Replace only resources/app (identified by vr.cjs) with
+the new mod folder. Keep resources.original. If Steam restored app.asar,
+see REMOVE / UPDATE below.
+
+FIRST INSTALL
 1. Close the game. In Steam, right-click Slow Roads and choose
    Manage > Browse local files. You should see slowroads.exe.
 2. Rename the original folder "resources" to "resources.original".
@@ -20,12 +25,74 @@ For OpenVR, start SteamVR and add --openvr to Steam > Slow Roads >
 Properties > General > Launch Options. Restart the game.
 Remove --openvr to return to OpenXR. There is no automatic fallback.
 
-CONTROLS
-Hold L3 for 2 seconds or press F7 to open VR settings.
-Use D-pad left/right or the arrow keys to adjust resolution (50-150%).
-A or Home resets to 100%. B or Esc closes the panel.
-L3 + R3 or F9 recenters the view and menus. F8 toggles VR.
-View/Back or Tab opens the game dashboard.
+6DOF MOTION CONTROLLERS (OPENXR ONLY)
+Only Valve Index controllers have been tested on hardware. Quest Touch,
+Touch Pro, Touch Plus, PICO Neo3, PICO 4, PICO Ultra and Steam Frame are
+experimental and untested on those devices. If the runtime reports Touch,
+use the Touch bindings. Please report controller problems at
+https://github.com/Hoshi82/SlowRoadsVR/issues
+
+F8 toggles VR. View/Back or Tab opens the dashboard.
+
+FIRST RUN
+Keep the default gamepad settings for motion controllers. Move the left
+stick up/down to select a row, left/right to adjust it. Press right A to
+confirm. "Using a wheel" is for actual steering wheel hardware only.
+A selected physical wheel has priority while driving if recognized as a
+wheel or configured as a non-standard device in direct steering mode.
+
+DRIVING
+Choose a car with a visible steering wheel, select the cockpit and turn
+off Autodrive. Sit normally, face forward and click both sticks or press F9.
+The gloves brighten near the rim. Grip at 9 and 3 o'clock with one or both
+hands and move in a circle. Green indicates a grab. Release both grips to
+use the left stick. Full steering takes 180 degrees in either direction.
+Finger curl is estimated from grip and trigger values.
+
+VR SETTINGS
+Hold the left stick button for 2 seconds or press F7.
+Left stick, D-pad or arrow keys up/down select a row. Left/right changes it.
+A / Home resets the selected row. B / Esc closes the panel.
+- Render resolution: 50 to 150 percent in steps of 5.
+- Hand angle: -90 to +90 degrees in steps of 5. Positive tilts forward.
+  In the cockpit select Hand angle for a live preview with steering released.
+  The default is 60 degrees for Index and a provisional 45 for other profiles.
+- Steering angle: 90 to 270 degrees per side in steps of 15, default 180.
+  Higher angles make motion steering less sensitive. Thumbstick steering
+  and physical wheels are unaffected. A / Home restores 180 degrees.
+  Changes are saved in %LOCALAPPDATA%\SlowRoadsVR\motion-angles.json by OpenXR profile.
+  Devices emulating the same profile share calibration. The panel displays
+  the reported profile. Adjust while parked. The simulation keeps running.
+
+COMMON CONTROLS
+Left stick               Steer / navigate menus
+Right / left trigger     Accelerate / brake or reverse
+Grips                    Grab the wheel
+Right A / B              Autodrive / boost, confirm / back in menus
+Both stick clicks        Recenter
+Left stick held down     VR settings (hold the click for 2 seconds)
+Camera look              Head tracking only on motion controllers
+
+VALVE INDEX
+Left A / B               Autodrive mode / reset
+Left trackpad press      D-pad (up camera, down lights, left/right scene)
+Right trackpad top       Menu
+Right trackpad bottom    Dashboard
+Right pad middle         Left / right bumper (left for handbrake)
+
+QUEST TOUCH AND PICO
+Left X / Y               Autodrive mode / reset
+Left menu button         Menu
+Right stick up / down    Cycle camera / headlights
+Right stick left         Dashboard
+Right stick right        Hold for handbrake
+Use the left stick to adjust VR settings. The right stick never turns the view.
+
+STEAM FRAME - NATIVE PROFILE
+Left D-pad               Up camera, down lights, left/right scene
+Right X / Y              Autodrive mode / reset
+Left View / right Menu   Dashboard / menu
+Shoulder buttons         Xbox bumpers (left for handbrake)
 
 REMOVE / UPDATE
 Close the game. Remove only the mod folder resources\app, identifiable
@@ -39,3 +106,5 @@ The mod runs inside the existing Steam game. It reads the original files
 at startup and applies its changes in memory. Steam and the original game
 are required. The mod does not include them. Logs are written to the
 SlowRoadsVR folder under Local AppData. Unofficial community mod.
+
+

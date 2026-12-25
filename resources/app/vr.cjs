@@ -21,9 +21,13 @@ function prepare(){
  const three=path.join(chunks,'normals.7628d54f.js')
  const cache=new Map()
  const pads=file=>fs.readFileSync(file,'utf8').replaceAll('navigator.getGamepads','window.roadsPads')
- cache.set(html,replaceOnce(fs.readFileSync(html,'utf8'),'</body>','<script>\n'+read(__dirname,'vr-view.js')+'\n</script></body>'))
- cache.set(three,pads(three))
+ cache.set(html,replaceOnce(fs.readFileSync(html,'utf8'),'</body>','<script>\n'+read(__dirname,'index.js')+';\n'+read(__dirname,'vr-view.js')+'\n</script></body>'))
+ const mark=',Ce.setBrakeLights(this.braking,'
+ const handHook='window.roadsIndex.wheel(this.interiorObjects.steeringWheel,g.isInterior&&!g.inAutodrive,{Mesh:Pt,Geo:xt,Attr:vt,Material:Ps,Vector:w,Matrix:Ke}),'
+ const input=require('./setup.cjs').driving(pads(three),replaceOnce)
+ cache.set(three,replaceOnce(input,mark,","+handHook.slice(0,-1)+mark))
  let renderer=replaceOnce(pads(game),'onDashboardOpen(e){','onDashboardOpen(e){this.roadsDashOpen=e;')
+ renderer=require('./setup.cjs')(renderer,replaceOnce)
  const frame=renderer.indexOf('renderLive(){')
  const call=renderer.indexOf('this.renderer.render(',frame)
  const end=renderer.indexOf(')',call)

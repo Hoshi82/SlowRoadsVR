@@ -80,8 +80,8 @@ int wmain(int argc,wchar_t**argv){
  _setmode(_fileno(stdout),_O_BINARY);
  _setmode(_fileno(stdin),_O_BINARY);
  std::vector<unsigned char> data(w*h*8);
- struct Packet{HmdMatrix34_t head,eyes[2];HmdMatrix44_t proj[2];} packet{};
- static_assert(sizeof(Packet)==272);
+ struct Packet{HmdMatrix34_t head,eyes[2];HmdMatrix44_t proj[2];float controllers[2][20],extra[4];} packet{};
+ static_assert(sizeof(Packet)==448);
 #ifndef SR_OPENXR
  VRTextureBounds_t bounds{0,1,1,0};
 #endif
@@ -276,3 +276,6 @@ int wmain(int argc,wchar_t**argv){
   }
  }
 }
+
+
+

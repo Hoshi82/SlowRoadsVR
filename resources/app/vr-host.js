@@ -5,6 +5,16 @@ fs.mkdirSync(vrLogs,{recursive:true})
 const vrLogName=useOpenXR?'OpenXR.log':'SteamVR.log'
 const vrSize = [512,640,768,896,1024,1280,1536,1792,2048,2304,2560].includes(+process.env.SR_SIZE) ? +process.env.SR_SIZE : 0
 let worker, waiting,width,height
+const handFile=path.join(vrLogs,'motion-angles.json')
+const handAngles={}
+try{
+ const saved=JSON.parse(fs.readFileSync(handFile,'utf8'))
+ for(let i=0;i<8;i++)if(Number.isInteger(saved[i])&&Math.abs(saved[i])<=90)handAngles[i]=saved[i]
+ for(let i=0;i<8;i++){
+  const n=saved['wheel'+i]
+  if(Number.isInteger(n)&&n>=90&&n<=270&&n%15===0)handAngles['wheel'+i]=n
+ }
+}catch{}
 function vrStop(){
  resetPanels()
  releaseGPU()
@@ -17,6 +27,18 @@ function vrStop(){
 app.on('before-quit',vrStop)
 ipcMain.handle('roads-vr', (event,data)=>{
  if(event.sender!==mainWindow.webContents || event.senderFrame!==event.sender.mainFrame) return null
+ if(data?.cmd==='hand-angle'||data?.cmd==='wheel-range'){
+  const {profile,degrees}=data
+  const wheel=data.cmd==='wheel-range'
+  if(!Number.isInteger(profile)||profile<0||profile>7||!Number.isInteger(degrees))return false
+  if(wheel?(degrees<90||degrees>270||degrees%15!==0):Math.abs(degrees)>90)return false
+  handAngles[wheel?'wheel'+profile:profile]=degrees
+  try{
+   fs.writeFileSync(handFile+'.tmp',JSON.stringify(handAngles))
+   fs.renameSync(handFile+'.tmp',handFile)
+   return true
+  }catch(e){vrLog('Motion settings: '+e.message);return false}
+ }
  if(worker && data?.cmd==='scale'){
   if(Number.isInteger(data.percent)&&data.percent>=50&&data.percent<=150&&data.percent%5===0)
    vrLog('Render '+data.percent+'% '+Math.round(width*data.percent/100)+'x'+Math.round(height*data.percent/100))
@@ -43,6 +65,7 @@ ipcMain.handle('roads-vr', (event,data)=>{
    const fail=()=>{if(child===worker)vrStop()}
    child.on('error',fail).on('exit',fail)
    child.stdin.on('error',fail)
+   let calibration=handAngles
    child.stdout.on('data',chunk=>{
     if(worker!==child)return
     buf=Buffer.concat([buf,chunk])
@@ -58,11 +81,12 @@ ipcMain.handle('roads-vr', (event,data)=>{
     if(buf.length===4 && buf.toString()==='FAIL'){
      buf=Buffer.alloc(0);gpuFallback();return
     }
-    if(buf.length===272 && waiting){
+    if(buf.length===448 && waiting){
      releaseGPU()
      const done=waiting
      waiting=null
-     done({width,height,backend:useOpenXR?'OpenXR':'OpenVR',gpu:gpuReady&&!gpuOff,pose:Array.from(new Float32Array(buf.buffer,buf.byteOffset,68))})
+     done({width,height,calibration,backend:useOpenXR?'OpenXR':'OpenVR',gpu:gpuReady&&!gpuOff,pose:Array.from(new Float32Array(buf.buffer,buf.byteOffset,112))})
+     calibration=undefined
      buf=Buffer.alloc(0)
     }
    })

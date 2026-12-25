@@ -1,6 +1,10 @@
 # Slow Roads VR
 
-Drive [Slow Roads](https://store.steampowered.com/app/3431300/Slow_Roads/) in stereoscopic VR with head tracking in cockpit and external views. The game starts in VR, including the main menu. The menu and dashboard stay in place when you turn your head. Recenter to bring both back in front of you.
+Drive [Slow Roads](https://store.steampowered.com/app/3431300/Slow_Roads/) with **6DoF motion controllers via OpenXR**. Reach out, grip the cockpit steering wheel with one or both hands and turn it to steer. Release both grips to switch back to the thumbstick. Stereoscopic VR and head tracking work in cockpit and external views.
+
+**Only Valve Index controllers have been tested on hardware.** Quest Touch, PICO and Steam Frame bindings are experimental and untested on those devices. If your controllers do not work, please [report the problem in Issues](https://github.com/Hoshi82/SlowRoadsVR/issues/new) and include your headset, controllers, PC OpenXR runtime and connection method.
+
+The game starts in VR, including the main menu. The menu and dashboard stay in place when you turn your head. Recenter to bring both back in front of you.
 
 **[Download the Windows x64 mod](https://github.com/Hoshi82/SlowRoadsVR/releases/latest/download/SlowRoadsVR-win-x64.zip)** · [All releases](https://github.com/Hoshi82/SlowRoadsVR/releases)
 
@@ -10,11 +14,15 @@ Choose **SlowRoadsVR-win-x64.zip** under Assets. GitHub's automatic source archi
 
 - Windows x64, Steam and the installed Steam version of **Slow Roads 1.0.3**. The mod checks this version at startup.
 - A PC VR headset and an active OpenXR runtime, or SteamVR for the optional OpenVR mode.
-- A keyboard or gamepad. Keep using the game's driving controls. The mod adds no motion controller bindings.
+- For 6DoF steering, use motion controllers with OpenXR. Native controller profiles depend on your PC runtime. The optional OpenVR mode supports headset tracking and conventional controls only. You can also play with a keyboard or gamepad.
 
 The release includes both VR loaders. You do not need a separate launcher, installer or Node.js installation. The mod reads your installed game at startup and applies changes in memory. It contains no game files.
 
 ## Install
+
+**Updating from 1.0.x?** Close the game and confirm that `resources.original/app.asar` and the mod file `resources/app/vr.cjs` exist. Replace only the mod folder `resources/app` with the one from the new ZIP. Leave `resources.original` in place. If Steam has restored `resources/app.asar`, follow [Remove or update](#remove-or-update) first.
+
+### First installation
 
 1. Close the game. In your Steam library, right-click **Slow Roads** and select **Manage > Browse local files**.
 2. **Before extracting the ZIP**, rename the original `resources` folder next to `slowroads.exe` to `resources.original`. If that name already exists, stop and check the removal instructions below. Never overwrite the original folder.
@@ -37,19 +45,69 @@ resources/
 
 **Optional OpenVR mode** — Start SteamVR and enter `--openvr` in **Steam > Slow Roads > Properties > General > Launch Options**. Restart the game. Remove the flag to return to OpenXR. There is no automatic switch between runtimes.
 
-## Controls
+## 6DoF motion steering
+
+1. Use **OpenXR** (the default). Connect both controllers before starting the game. With a standalone headset, connect to your PC through a PC VR runtime. The mod runs in the Windows Steam game.
+2. Keep the standard gamepad settings. Leave **Using a wheel** off for motion controllers. That option is for physical racing wheels. During first-time setup, move the left stick up or down to highlight an option, left or right to change it, and press A on the right controller to confirm.
+3. Select a car, switch to cockpit view, show the steering wheel and turn off Autodrive. Sit in your driving position, face forward and click both sticks together.
+4. Move your hands near the rim at 9 and 3 o'clock. The gloves brighten when you are close enough. Squeeze one or both grips to grab the wheel. A green tint indicates a grab.
+5. Turn your hands in a circle. To reach a larger angle, keep one hand gripping while repositioning the other. Release both grips for thumbstick steering.
+
+The gloves follow controller position and orientation. Finger curl is estimated from grip and trigger values. A physical racing wheel takes priority if selected and recognized as a wheel or configured as a non-standard device in direct steering mode.
+
+## Motion controller bindings
+
+The table shows the default game controls. **Valve Index is the only hardware-tested controller.** The active OpenXR profile determines the bindings. If your runtime reports a controller as **Touch**, use the Quest column even if you have a different headset.
+
+| Action | Valve Index | Quest Touch / Touch Pro / Touch Plus | PICO Neo3 / 4 / Ultra | Steam Frame (native) |
+| --- | --- | --- | --- | --- |
+| Grab the wheel | Squeeze grip | Grip | Grip | Grip |
+| Accelerate / brake or reverse | Right / left trigger | Right / left trigger | Right / left trigger | Right / left trigger |
+| Steer when released / navigate | Left stick | Left stick | Left stick | Left stick |
+| Confirm / back in menus | Right A / B | A / B | A / B | Right A / B |
+| Autodrive / boost | Right A / B | A / B | A / B | Right A / B |
+| Autodrive mode / reset car | Left A / B | X / Y | X / Y | Right X / Y |
+| Cycle camera / headlights | Left pad up / down | Right stick up / down | Right stick up / down | D-pad up / down |
+| Previous / next scene | Left pad left / right | Unbound | Unbound | D-pad left / right |
+| Handbrake | Right pad middle-left | Hold right stick right | Hold right stick right | Left shoulder |
+| Right bumper | Right pad middle-right | Unbound | Unbound | Right shoulder |
+| Dashboard | Right pad bottom | Right stick left | Right stick left | Left View |
+| Game menu | Right pad top | Left Menu | Left Menu | Right Menu |
+| Recenter | Click both sticks | Click both sticks | Click both sticks | Click both sticks |
+| Open VR settings | Hold left stick click 2 s | Hold left stick click 2 s | Hold left stick click 2 s | Hold left stick click 2 s |
+
+Press the Index trackpads to activate their controls. On motion controllers, use head tracking to look around. The right stick never moves the camera. Some streaming software reserves the menu button. Use Esc for the game menu or Tab for the dashboard if needed.
+
+**Controller missing or a binding wrong?** Please [open an issue](https://github.com/Hoshi82/SlowRoadsVR/issues/new). Include the affected button, what you expected, what happened, and the left and right profile lines from `%LOCALAPPDATA%\SlowRoadsVR\OpenXR.log` if available. Remove personal information before posting.
+
+## VR settings
+
+Hold the left stick button for two seconds or press **F7**. Use the left stick, D-pad or arrow keys to select a row with up/down and adjust it with left/right. **A** or **Home** resets the selected row. **B** or **Esc** closes the panel. Park first, as the game keeps running.
+
+| Setting | Range | Default |
+| --- | --- | --- |
+| Render resolution | 50–150% in 5-point steps | 100% |
+| Hand angle | −90° to +90° in 5° steps | 60° for Index, provisional 45° for other profiles |
+| Steering angle | 90° to 270° **per side** in 15° steps | 180° per side |
+
+Select **Hand angle** in the cockpit to preview the gloves while adjusting their tilt. Positive values tilt them forward. **Steering angle** specifies how far you turn the virtual wheel from center to reach full steering. Increase it for gentler steering. This setting affects motion steering only.
+
+The two angles are saved per reported OpenXR controller profile in `%LOCALAPPDATA%\SlowRoadsVR\motion-angles.json`. Devices using the same emulated profile share these values.
+
+## Gamepad and keyboard controls
 
 | Action | Xbox gamepad | Keyboard |
 | --- | --- | --- |
 | Recenter your seat, forward direction and menus | Click both sticks together (L3 + R3) | F9 |
 | Open VR settings | Hold the left stick button (L3) for 2 seconds | F7 |
-| Lower / raise render scale | D-pad left / right | Left / right arrow |
-| Reset scale to 100% | A | Home |
+| Select setting | D-pad up / down | Up / down arrow |
+| Lower / raise selected value | D-pad left / right | Left / right arrow |
+| Reset selected value | A | Home |
 | Close VR settings | B | Esc |
 | Open the game dashboard for weather, vehicles, traffic and route settings | View / Back | Tab |
 | Toggle VR | — | F8 |
 
-Recenter uses your horizontal heading and keeps the horizon level even if you are looking up or down. The game keeps running while you adjust VR settings.
+Recenter uses your horizontal heading and keeps the horizon level even if you are looking up or down. 
 
 ## Resolution and performance
 
@@ -59,7 +117,7 @@ For example, if SteamVR recommends 3560 × 3560 per eye for a Bigscreen Beyond 2
 
 ## Remove or update
 
-Close the game. Remove only the mod's `resources/app` folder after confirming it contains `vr.cjs`. If `resources` is now empty, remove the empty folder and rename `resources.original` back to `resources`. Clear the optional `--openvr` flag. To update the mod, follow the installation steps again with the new release.
+Close the game. Remove only the mod's `resources/app` folder after confirming it contains `vr.cjs`. If `resources` is now empty, remove the empty folder and rename `resources.original` back to `resources`. Clear the optional `--openvr` flag. For a mod-only update, see [Install](#install).
 
 Remove the mod before a game update. If Steam already restored `resources/app.asar`, do not overwrite it with an older copy. Use **Properties > Installed Files > Verify integrity of game files** in Steam and check the supported version before reinstalling.
 
@@ -88,3 +146,4 @@ The script prints the ZIP path under `build`. Building requires no game files. T
 You can fork, modify and redistribute the original mod under the [MIT License](LICENSE). Keep the copyright and permission notice with your copies. The bundled loaders retain their own licenses, [Khronos OpenXR](licenses/OpenXR-LICENSE.txt) and [Valve OpenVR](licenses/OpenVR-LICENSE.txt).
 
 This is an unofficial community project. Slow Roads and its assets belong to their respective owners and are outside the mod license.
+
