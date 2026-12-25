@@ -144,6 +144,7 @@ function makeRoadsScale(){
 
 ;window.roadsVR=(()=>{
  let active=false,epoch=0,packet,origin,pixels,eye,base,saved,notice,frames=0,time=0
+ window.roadsVRActive=()=>active
  let surface,previous
  const scale=makeRoadsScale()
  let currentScale=100,cpuSurface,drawn=-1,refreshes=0,measureAt=0,samples=0

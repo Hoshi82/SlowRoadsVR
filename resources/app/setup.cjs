@@ -55,6 +55,9 @@ function patch(src,one){
 module.exports=patch
 module.exports.firstSetup=firstSetup
 module.exports.driving=function(src,one){
+ // Suppress only right-stick look in VR. Keep button clicks and custom driving bindings.
+ const axis='let n=i.axes[this.c.index]||0;'
+ src=one(src,axis,'if(window.roadsVRActive?.()&&!i.isWheel&&(this.c.index===2||this.c.index===3)&&(e==="CameraLeft"||e==="CameraRight"||e==="CameraUp"||e==="CameraDown")){this.gamepadHeld[e]=false;return}'+axis)
  // Virtual input never changes the selected physical controller index.
  src=one(src,'if(lt.controllerIndexWasSet){let i=t[lt.controllerIndex];',
   'if(window.roadsIndex.connected())this.hasGamepadInput=!0;else if(lt.controllerIndexWasSet){let i=t[lt.controllerIndex];')
